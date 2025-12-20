@@ -96,15 +96,21 @@ export async function storeEmbeddings(
   }
   const index = pinecone.index(indexName);
   
-  const vectors = embeddingResults.map((result, idx) => ({
-    id: `${result.chunk.metadata.source}-chunk-${result.chunk.metadata.chunkIndex}`,
-    values: result.embedding,
-    metadata: {
-      ...result.chunk.metadata,
-      dialogue: result.chunk.extractedDialogue.substring(0, 500), // Store extracted dialogue (first 500 chars)
-      originalText: result.chunk.text.substring(0, 300), // Store original text preview (first 300 chars)
-    },
-  }));
+  let vectors = [];
+  let embed;
+  for (let i = 0; i < embeddingResults.length; i++) {
+    embed = embeddingResults[i];
+    if (embed.chunk.extractedDialogue) {
+      vectors.push({
+        id: `${embed.chunk.metadata.source}-chunk-${embed.chunk.metadata.chunkIndex}`,
+        values: embed.embedding,
+        metadata: {
+          ...embed.chunk.metadata,
+          dialogue: embed.chunk.extractedDialogue
+        },
+      })
+    }
+  }
 
   // Upsert in batches of 100 (Pinecone limit)
   const batchSize = 100;

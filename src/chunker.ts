@@ -12,7 +12,7 @@ export interface Chunk {
 export async function chunkText(
   content: string,
   sourcePath: string,
-  chunkSize: number = 1000,
+  chunkSize: number = 2000,
   chunkOverlap: number = 200
 ): Promise<Chunk[]> {
   const textSplitter = new RecursiveCharacterTextSplitter({

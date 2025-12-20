@@ -39,9 +39,9 @@ const generateCmd = program
   .alias('gen')
   .description('Generate embeddings from text files')
   .argument('<files...>', 'Text files to process')
-  .option('-c, --chunk-size <number>', 'Chunk size for text splitting', '1000')
+  .option('-c, --chunk-size <number>', 'Chunk size for text splitting', '5000')
   .option('-o, --chunk-overlap <number>', 'Chunk overlap size', '200')
-  .option('-b, --batch-size <number>', 'Batch size for embedding generation', '100')
+  .option('-b, --batch-size <number>', 'Batch size for embedding generation', '25')
   .option('-d, --dimensions <number>', 'Embedding dimensions (overrides OpenAI default)', undefined)
   .option('-n, --namespace <string>', 'Pinecone namespace (optional)')
   .action(async (files: string[], options) => {
@@ -106,7 +106,7 @@ const generateCmd = program
       const dialogueChunks = await extractDialogue(
         chunks,
         config.openai.apiKey,
-        5 // Smaller batch size for GPT-4o dialogue extraction
+        6
       );
       const chunksWithDialogue = dialogueChunks.filter(chunk => chunk.extractedDialogue.trim().length > 0);
       spinner.succeed(`Extracted dialogue from ${chunksWithDialogue.length} of ${chunks.length} chunk(s)`);

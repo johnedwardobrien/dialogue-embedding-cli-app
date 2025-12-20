@@ -26,10 +26,8 @@ export async function extractDialogue(
       const prompt = `You are extracting dialogue spoken by Don Quixote (Don Quijote) from the following text passage. 
 
 Extract ONLY the dialogue spoken by Don Quixote himself. Do not include:
-- Narration
 - Dialogue from other characters (Sancho Panza, etc.)
 - Descriptions or actions
-- Thoughts or inner monologue
 
 If there is no dialogue by Don Quixote in this passage, return an empty string.
 
