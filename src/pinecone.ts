@@ -77,6 +77,39 @@ export async function initializePinecone(config: PineconeConfig): Promise<Pineco
   }
 }
 
+/**
+ * Parses Bible verse reference from text.
+ * Format: "Book Chapter:Verse\tVerse text"
+ * Example: "Psalm 1:1	Blessed is the man..."
+ * Returns object with book, chapter, verse, reference, and verseText
+ */
+function parseBibleVerse(text: string): {
+  book: string;
+  chapter: string;
+  verse: string;
+  reference: string;
+  verseText: string;
+} | null {
+  // Match pattern: "Book Chapter:Verse\tVerse text" or "Book Chapter:Verse\nVerse text"
+  // Book name can contain letters, numbers, and spaces (e.g., "1 John", "Psalm")
+  // Pattern ensures we capture the full book name before the chapter:verse pattern
+  const match = text.match(/^(.+?)\s+(\d+):(\d+)[\t\n](.+)$/s);
+  
+  if (!match) {
+    return null;
+  }
+  
+  const [, book, chapter, verse, verseText] = match;
+  
+  return {
+    book: book.trim(),
+    chapter: chapter.trim(),
+    verse: verse.trim(),
+    reference: `${book.trim()} ${chapter}:${verse}`,
+    verseText: verseText.trim()
+  };
+}
+
 export async function storeEmbeddings(
   pinecone: Pinecone,
   indexName: string,
@@ -96,21 +129,28 @@ export async function storeEmbeddings(
   }
   const index = pinecone.index(indexName);
   
-  let vectors = [];
-  let embed;
-  for (let i = 0; i < embeddingResults.length; i++) {
-    embed = embeddingResults[i];
-    if (embed.chunk.extractedDialogue) {
-      vectors.push({
-        id: `${embed.chunk.metadata.source}-chunk-${embed.chunk.metadata.chunkIndex}`,
-        values: embed.embedding,
-        metadata: {
-          ...embed.chunk.metadata,
-          dialogue: embed.chunk.extractedDialogue
-        },
-      })
+  const vectors = embeddingResults.map(embed => {
+    const parsedVerse = parseBibleVerse(embed.chunk.text);
+    const baseMetadata: Record<string, any> = {
+      ...embed.chunk.metadata,
+      text: embed.chunk.text
+    };
+    
+    // Add Bible verse metadata if parsing succeeded
+    if (parsedVerse) {
+      baseMetadata.reference = parsedVerse.reference;
+      baseMetadata.book = parsedVerse.book;
+      baseMetadata.chapter = parsedVerse.chapter;
+      baseMetadata.verse = parsedVerse.verse;
+      baseMetadata.verseText = parsedVerse.verseText;
     }
-  }
+    
+    return {
+      id: `${embed.chunk.metadata.source}-chunk-${embed.chunk.metadata.chunkIndex}`,
+      values: embed.embedding,
+      metadata: baseMetadata,
+    };
+  });
 
   // Upsert in batches of 100 (Pinecone limit)
   const batchSize = 100;

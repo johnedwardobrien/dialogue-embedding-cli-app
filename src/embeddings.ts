@@ -1,13 +1,13 @@
 import { OpenAIEmbeddings } from '@langchain/openai';
-import type { DialogueChunk } from './dialogueExtractor.js';
+import type { Chunk } from './chunker.js';
 
 export interface EmbeddingResult {
-  chunk: DialogueChunk;
+  chunk: Chunk;
   embedding: number[];
 }
 
 export async function generateEmbeddings(
-  chunks: DialogueChunk[],
+  chunks: Chunk[],
   apiKey: string,
   batchSize: number = 500,
   dimensions?: number
@@ -23,13 +23,7 @@ export async function generateEmbeddings(
   
   for (let i = 0; i < chunks.length; i += batchSize) {
     const batch = chunks.slice(i, i + batchSize);
-    // Use extracted dialogue only - chunks without dialogue should be filtered out before this
-    const texts = batch.map(chunk => {
-      if (!chunk.extractedDialogue || chunk.extractedDialogue.trim().length === 0) {
-        throw new Error(`Chunk ${chunk.metadata.chunkIndex} has no extracted dialogue - should be filtered out before embedding generation`);
-      }
-      return chunk.extractedDialogue;
-    });
+    const texts = batch.map(chunk => chunk.text);
     
     const embeddingVectors = await embeddings.embedDocuments(texts);
     
